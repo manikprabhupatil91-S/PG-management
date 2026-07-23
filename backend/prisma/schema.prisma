@@ -1,0 +1,106 @@
+// Prisma Schema for Hostel/PG Management System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // Easily switchable to "mysql" for interviews
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int       @id @default(autoincrement())
+  name             String
+  email            String    @unique
+  password         String
+  role             String    @default("TENANT") // "ADMIN" or "TENANT"
+  phone            String?
+  emergencyContact String?
+  guardianName     String?
+  idProofNumber    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  allocations Allocation[]
+  payments    RentPayment[]
+  visitors    Visitor[]
+  complaints  Complaint[]
+}
+
+model Room {
+  id          Int      @id @default(autoincrement())
+  roomNumber  String   @unique
+  sharingType String   // e.g., "Single", "Double Sharing", "Triple Sharing"
+  capacity    Int      // Max number of beds
+  monthlyRent Float
+  status      String   @default("AVAILABLE") // "AVAILABLE", "FULL", "MAINTENANCE"
+  floor       Int      @default(1)
+  amenities   String   @default("WiFi, AC, Attached Bath, Study Table")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  allocations Allocation[]
+}
+
+model Allocation {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  roomId       Int
+  checkInDate  DateTime  @default(now())
+  checkOutDate DateTime?
+  bedNumber    Int       @default(1)
+  status       String    @default("ACTIVE") // "ACTIVE", "CHECKED_OUT"
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model RentPayment {
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  monthYear     String    // e.g., "July 2026"
+  amount        Float
+  dueDate       DateTime
+  paidDate      DateTime?
+  status        String    @default("PENDING") // "PAID", "PENDING", "OVERDUE"
+  paymentMethod String?   // e.g., "UPI", "Bank Transfer", "Cash"
+  transactionId String?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Visitor {
+  id           Int       @id @default(autoincrement())
+  userId       Int       // Tenant ID being visited
+  visitorName  String
+  visitorPhone String
+  relation     String    // e.g., "Parent", "Friend", "Sibling"
+  entryTime    DateTime  @default(now())
+  exitTime     DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  tenant User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Complaint {
+  id          Int      @id @default(autoincrement())
+  userId      Int      // Tenant ID reporting
+  title       String
+  category    String   // e.g., "Plumbing", "Electrical", "WiFi", "Cleaning", "Food", "Other"
+  description String
+  status      String   @default("OPEN") // "OPEN", "IN_PROGRESS", "RESOLVED"
+  priority    String   @default("MEDIUM") // "LOW", "MEDIUM", "HIGH"
+  adminNotes  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

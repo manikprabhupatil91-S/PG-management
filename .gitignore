@@ -1,0 +1,17 @@
+# Node modules & binaries
+node_modules/
+node/
+node_temp/
+*.zip
+*.tgz
+
+# Database & environment
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+.env
+*.log
+
+# Build outputs
+dist/
+build/
+.DS_Store
